@@ -1,8 +1,9 @@
-# Deprem İhbar Triyaj Ajanı (MCP Tabanlı Agentic AI)
+# TriyAjan: Deprem İhbar Triyaj Ajanı (MCP Tabanlı Agentic AI)
 
 BYM452 Doğal Dil İşleme dersi projesi. Deprem sonrası sosyal medyada paylaşılan Türkçe yardım
 ihbarlarını (tweet) okuyup **adresini çıkaran, aciliyetini belirleyen, önceki ihbarlarla
 eşleştiren, adresi gerçek idari birimlerle doğrulayan ve doğru kuyruğa kaydeden** bir yapay zekâ ajanı.
+Adı "triyaj" ile "ajan" kelimelerinin birleşiminden gelir.
 
 ## Problem
 
@@ -29,7 +30,7 @@ her ihbar için hangi adımların gerektiğine ara sonuçlara bakarak **kendisi 
         │    tools/list · tools/call  (JSON-RPC, stdio)
         ▼
  ┌──────────────────────────────────────────────┐
- │ MCP Server: deprem-triyaj (server/, FastMCP)  │
+ │ MCP Server: triyajan (server/, FastMCP)       │
  │  adres_cikar · aciliyet_siniflandir ·         │
  │  tekrar_ihbar_eslestir · koordinat_dogrula ·  │
  │  adres_netlestir · ihbar_kaydet · ekip_ata ·  │

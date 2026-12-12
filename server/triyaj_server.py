@@ -1,4 +1,4 @@
-"""Deprem İhbar Triyaj MCP Sunucusu (FastMCP).
+"""TriyAjan MCP Sunucusu: deprem ihbar triyaj araçları (FastMCP).
 
 Çalıştırma (stdio):   python -m server.triyaj_server
 MCP Inspector ile:     fastmcp dev server/triyaj_server.py
@@ -42,7 +42,7 @@ from server.nlp.metin import kisisel_veri_maskele  # noqa: E402
 AZAMI_METIN = 2000
 
 mcp = FastMCP(
-    name="deprem-triyaj",
+    name="triyajan",
     instructions=(
         "Deprem sonrası sosyal medya ihbarlarını (Türkçe) triyaj eden araçlar. "
         "Tipik akış: adres_cikar ve aciliyet_siniflandir ile ihbarı analiz et; adres eksikse "

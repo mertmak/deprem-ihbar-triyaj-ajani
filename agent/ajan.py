@@ -1,4 +1,4 @@
-"""Triyaj ajanı: Planla → Araç seç ve çağır (MCP) → Gözlemle → Görev tamam mı? döngüsü.
+"""TriyAjan ajanı: Planla → Araç seç ve çağır (MCP) → Gözlemle → Görev tamam mı? döngüsü.
 
 Şekil 1'deki referans mimarinin karşılığı:
   User Request            -> calistir(istek)
