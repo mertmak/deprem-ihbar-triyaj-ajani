@@ -1,4 +1,4 @@
-"""Deprem İhbar Triyaj Ajanı — terminal arayüzü.
+"""TriyAjan (Deprem İhbar Triyaj Ajanı) — terminal arayüzü.
 
 Kullanım:
   python main.py                         # etkileşimli mod
@@ -182,6 +182,7 @@ async def etkilesimli(planlama: bool) -> None:
     async with MCPIstemci(soru_yanitlayici=soru_yanitlayici()) as mcp:
         ajan = TriyajAjani(llm, mcp, bildir=bildir, planlama=planlama)
         await ajan.hazirla()
+        konsol.print("[bold cyan]TriyAjan[/] [dim]· deprem ihbar triyaj ajanı[/]")
         konsol.print("[bold]İhbar metnini ya da sorunuzu yazın (çıkmak için: q)[/]")
         while True:
             try:
@@ -199,7 +200,7 @@ async def etkilesimli(planlama: bool) -> None:
 
 def main() -> None:
     _env_yukle()
-    p = argparse.ArgumentParser(description="Deprem ihbar triyaj ajanı (MCP + LLM)")
+    p = argparse.ArgumentParser(description="TriyAjan: deprem ihbar triyaj ajanı (MCP + LLM)")
     p.add_argument("--istek", help="Tek bir istek çalıştır")
     p.add_argument("--senaryo", type=int, help="eval/senaryolar.json içindeki senaryo numarası")
     p.add_argument("--sifirla", action="store_true", help="İhbar deposunu ve ekipleri örnek verilere sıfırla")
