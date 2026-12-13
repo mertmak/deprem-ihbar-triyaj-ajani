@@ -130,7 +130,7 @@ def _ekip_politikasi(aciliyet: str, il: str, ilce: str, kategori: str, kuyruk: s
     def politika(mesajlar, n):
         s = son_sonuclar(mesajlar)
         if n == 1:
-            return yanit(arac("ihbar_kaydet", {"metin": "ihbar", "kuyruk": kuyruk, "aciliyet": aciliyet, "gerekce": "-",
+            return yanit(arac("ihbar_kaydet", {"metin": f"{il} {ilce} ihbar", "kuyruk": kuyruk, "aciliyet": aciliyet, "gerekce": "-",
                                                "kategoriler": [kategori], "il": il, "ilce": ilce}))
         if "ihbar_kaydet" in s:
             return yanit(arac("ekip_ata", {"ihbar_id": s["ihbar_kaydet"]["veri"]["ihbar_id"]}))

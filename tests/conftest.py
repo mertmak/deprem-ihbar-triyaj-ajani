@@ -15,4 +15,7 @@ def gecici_depo(tmp_path, monkeypatch):
     monkeypatch.delenv("TRIYAJ_HATA_SIMULASYONU", raising=False)
     # Testlerde istekler arası bekleme (ücretsiz katman sınırı) gereksiz.
     monkeypatch.setenv("LLM_ISTEK_ARALIGI", "0")
+    # Bellek içi sunucu (test_mcp) testler arasında paylaşılır; onaylı ilçeler bir testten diğerine taşınmasın.
+    from server import triyaj_server
+    monkeypatch.setattr(triyaj_server, "_kaynakli_ilceler", set())
     yield

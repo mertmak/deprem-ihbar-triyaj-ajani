@@ -17,6 +17,7 @@ Sunulan araçlar (8):
 from __future__ import annotations
 
 import json
+import re
 import os
 import sys
 from pathlib import Path
@@ -37,7 +38,7 @@ from server.nlp import dogrula as _dogrula  # noqa: E402
 from server.nlp import ekip as _ekip  # noqa: E402
 from server.nlp import eslestir as _eslestir  # noqa: E402
 from server.nlp import kayit as _kayit  # noqa: E402
-from server.nlp.metin import kisisel_veri_maskele  # noqa: E402
+from server.nlp.metin import katla, kisisel_veri_maskele  # noqa: E402
 
 AZAMI_METIN = 2000
 
@@ -120,7 +121,11 @@ def tekrar_ihbar_eslestir(
     alınabilecek il/ilçe/sokak/no alanlarını verir. Eşleşme yoksa eslesme_sayisi 0 olur.
     """
     _hata_simule("tekrar_ihbar_eslestir")
-    return _eslestir.tekrar_ihbar_eslestir(_metin_kontrol(metin), il=il, ilce=ilce)
+    sonuc = _eslestir.tekrar_ihbar_eslestir(_metin_kontrol(metin), il=il, ilce=ilce)
+    oneri_ilce = ((sonuc.get("adres_tamamlama_onerisi") or {}).get("tamamlanan_alanlar") or {}).get("ilce")
+    if oneri_ilce:
+        _kaynakli_ilceler.add(katla(oneri_ilce))
+    return sonuc
 
 
 @mcp.tool
@@ -201,6 +206,7 @@ async def adres_netlestir(
     verilen = {k: (str(icerik.get(k) or "").strip() or None) for k in ("il", "ilce", "mahalle")}
     kontrol = _dogrula.koordinat_dogrula(**verilen)
     if kontrol["durum"] in ("dogrulandi", "kismi") and kontrol.get("ilce"):
+        _kaynakli_ilceler.add(katla(kontrol["ilce"]))
         return {"durum": "tamamlandi", "kaynak": "kullanici", "soru_sayisi": deneme, "kullanici_yaniti": verilen,
                 "adres": {k: kontrol.get(k) for k in ("il", "ilce", "mahalle", "koordinat")},
                 "dogrulama": kontrol["durum"]}
@@ -212,6 +218,23 @@ async def adres_netlestir(
         )
     return {"durum": "dogrulanamadi", "soru_sayisi": deneme, "kullanici_yaniti": verilen, "dogrulama": kontrol,
             "aciklama": "Kullanıcının verdiği adres doğrulanamadı. İhbarı DOGRULANAMADI kuyruğuna kaydedin."}
+
+
+# Metin dışından gelen ama kaynağı belli ilçeler: kullanıcının adres_netlestir ile verdiği ya da
+# tekrar_ihbar_eslestir'in önceki ihbardan önerdiği.
+# shortcut: sunucu süreci boyunca ilçe adıyla tutulur, ihbara bağlı değil; çok kullanıcılı sunucuda ihbar kimliğine bağlanmalı.
+_kaynakli_ilceler: set[str] = set()
+
+
+def _ilce_kaynakli(metin: str, ilce: str) -> bool:
+    """İlçe uydurma değil mi? Metinde geçmeli, metnin kendi adresinden çıkarılabilmeli
+    ya da kullanıcıdan / önceki ihbar eşleşmesinden gelmiş olmalı."""
+    k = katla(ilce)
+    if k in _kaynakli_ilceler or re.search(rf"\b{re.escape(k)}", katla(metin)):
+        return True
+    a = _adres.adres_cikar(metin)["adres"]
+    cikan = _dogrula.koordinat_dogrula(il=a.get("il"), ilce=a.get("ilce"), mahalle=a.get("mahalle"), koordinat=a.get("koordinat"))
+    return cikan["durum"] == "dogrulandi" and katla(cikan.get("ilce") or "") == k
 
 
 KuyrukAdi = Literal["ACIL_MUDAHALE", "IHTIYAC", "DOGRULANAMADI", "MUKERRER", "ALAKASIZ"]
@@ -240,7 +263,9 @@ def ihbar_kaydet(
     ısınma, gıda, su, giysi, elektrik, lojistik), DOGRULANAMADI (adres eksik veya
     doğrulanamadı; gönüllü teyit ekibine gider), MUKERRER (eslesen_ihbar_id zorunlu),
     ALAKASIZ. Kural: ACIL_MUDAHALE ve IHTIYAC kuyrukları için il ve ilçe, gazetteer'de
-    doğrulanabilir olmalıdır; aksi halde kayıt reddedilir.
+    doğrulanabilir olmalı ve ilçe tahmin edilmemiş olmalıdır (metinde geçmeli, metindeki
+    adresten çıkarılabilmeli ya da adres_netlestir / tekrar_ihbar_eslestir'den gelmeli);
+    aksi halde kayıt reddedilir.
     """
     _hata_simule("ihbar_kaydet")
     metin = _metin_kontrol(metin)
@@ -256,6 +281,12 @@ def ihbar_kaydet(
             raise ToolError(
                 f"Adres doğrulanamadı (durum: {kontrol['durum']}). {kontrol.get('aciklama', '')} "
                 "Düzeltilmiş adresle tekrar deneyin veya DOGRULANAMADI kuyruğunu kullanın."
+            )
+        if not _ilce_kaynakli(metin, kontrol["ilce"]):
+            raise ToolError(
+                f"'{kontrol['ilce']}' ilçesi ihbar metninde geçmiyor ve metindeki adresten çıkarılamıyor; "
+                "ilçeyi tahmin etmeyin. İlçeyi kullanıcıya adres_netlestir ile sorun veya ihbarı "
+                "DOGRULANAMADI kuyruğuna kaydedin."
             )
         il, ilce = kontrol["il"], kontrol["ilce"]
         mahalle = kontrol.get("mahalle") or mahalle

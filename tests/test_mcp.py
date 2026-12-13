@@ -43,6 +43,33 @@ async def test_is_kurali_dogrulanmamis_adres_acil_kuyruga_giremez():
     assert r.is_error and "doğrulanamadı" in r.content[0].text
 
 
+SENARYO5 = {"metin": "Kahramanmaraş Odabaşı Mahallesi Gül Sokak no 5 enkazda ses var acil", "kuyruk": "ACIL_MUDAHALE",
+            "aciliyet": "KRITIK", "gerekce": "-", "il": "Kahramanmaraş", "ilce": "Dulkadiroğlu", "mahalle": "Odabaşı"}
+
+
+async def test_is_kurali_metinde_gecmeyen_ilce_acil_kuyruga_giremez():
+    """Eval senaryo 5: metinde ilçe yok, model 'Dulkadiroğlu' uydurdu. İlçe düzeyinde ('kismi')
+    doğrulanabilse de kaynağı belli olmayan ilçeyle acil kayıt açılmamalı."""
+    async with Client(mcp) as c:
+        uydurma = await c.call_tool("ihbar_kaydet", SENARYO5, raise_on_error=False)
+        metinde = await c.call_tool("ihbar_kaydet", {**SENARYO5, "metin": "Kahramanmaraş Dulkadiroğlu Gül Sokak no 5 enkazda ses var"},
+                                    raise_on_error=False)
+    assert uydurma.is_error and "Dulkadiroğlu" in uydurma.content[0].text and "adres_netlestir" in uydurma.content[0].text
+    assert not metinde.is_error and metinde.structured_content["adres"]["ilce"] == "Dulkadiroğlu"
+
+
+async def test_kullanicinin_verdigi_ilce_ile_acil_kayit_acilir():
+    isleyici, _ = _yanitlayici({"il": "Hatay", "ilce": "Defne"})
+    girdi = {"metin": "Çınar apt yanında enkaz, ses var", "kuyruk": "ACIL_MUDAHALE", "aciliyet": "KRITIK", "gerekce": "-",
+             "il": "Hatay", "ilce": "Defne"}
+    async with Client(mcp, elicitation_handler=isleyici) as c:
+        once = await c.call_tool("ihbar_kaydet", girdi, raise_on_error=False)
+        await c.call_tool("adres_netlestir", {"metin": girdi["metin"]})
+        sonra = await c.call_tool("ihbar_kaydet", girdi, raise_on_error=False)
+    assert once.is_error  # kullanıcı onaylamadan Defne'nin kaynağı yok
+    assert not sonra.is_error and sonra.structured_content["adres"]["ilce"] == "Defne"
+
+
 async def test_mukerrer_kayit_ana_ihbara_baglanir():
     async with Client(mcp) as c:
         r = await c.call_tool(
@@ -58,7 +85,7 @@ async def test_mukerrer_kayit_ana_ihbara_baglanir():
 # ---- Ekip atama ------------------------------------------------------------------
 
 async def _kaydet(c, **kw):
-    girdi = {"metin": "test ihbarı", "gerekce": "-", **kw}
+    girdi = {"metin": f"{kw.get('il', '')} {kw.get('ilce', '')} test ihbarı", "gerekce": "-", **kw}
     r = await c.call_tool("ihbar_kaydet", girdi)
     return r.structured_content["ihbar_id"]
 

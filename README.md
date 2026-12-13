@@ -116,7 +116,7 @@ cp .env.example .env        # Windows: copy .env.example .env
 **5. Kurulumu doğrulayın**
 
 ```bash
-pytest                      # 65 test; API anahtarı gerekmez
+pytest                      # 67 test; API anahtarı gerekmez
 python main.py --senaryo 3  # gerçek modelle bir senaryo
 ```
 
@@ -205,7 +205,7 @@ bilerek başarısız yapar).
 ## Testler
 
 ```bash
-pytest                            # 65 test, API anahtarı gerektirmez
+pytest                            # 67 test, API anahtarı gerektirmez
 python -m eval.calistir           # 13 senaryo, gerçek LLM ile → eval/sonuclar.md tablosu
 python -m eval.calistir 4 7 9     # yalnızca seçili senaryolar (tabloya eklenir)
 python -m eval.calistir --yeni    # önceki sonuçları silip baştan başla
